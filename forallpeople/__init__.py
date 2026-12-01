@@ -37,6 +37,7 @@ __version__ = "4.0.0"
 
 from dataclasses import dataclass
 from fractions import Fraction
+from numbers import Integral, Real
 from typing import Union, Optional
 from forallpeople.dimensions import Dimensions
 import forallpeople.physical_helper_functions as phf
@@ -52,6 +53,15 @@ import warnings
 NUMBER = (int, float)
 SERIALIZATION_TAG = "__physical__"
 SERIALIZATION_VERSION = 1
+
+
+def _is_array(value):
+    """
+    Returns True if 'value' is array-like and handles its own operators (e.g. numpy
+    arrays, pandas Series). numpy scalars are treated as numbers.
+    """
+    return hasattr(type(value), "__array_ufunc__") and not isinstance(value, Real)
+
 
 # The escape hatch for the bare display of defined units (4.0): when True, a
 # defined unit shows its number again ("1 kN" rather than "kN"). Set with
@@ -571,7 +581,9 @@ class Physical(object):
         return False
 
     def __eq__(self, other):
-        if isinstance(other, NUMBER):
+        if _is_array(other):
+            return NotImplemented
+        if isinstance(other, Real):
             return math.isclose(self.value, other)
         elif type(other) == str:
             return False
@@ -581,7 +593,9 @@ class Physical(object):
             return False
 
     def __gt__(self, other):
-        if isinstance(other, NUMBER):
+        if _is_array(other):
+            return NotImplemented
+        if isinstance(other, Real):
             return self.value > other
         elif isinstance(other, Physical) and self.dimensions == other.dimensions:
             return self.value > other.value
@@ -591,7 +605,9 @@ class Physical(object):
             )
 
     def __ge__(self, other):
-        if isinstance(other, NUMBER):
+        if _is_array(other):
+            return NotImplemented
+        if isinstance(other, Real):
             return self.value >= other
         elif isinstance(other, Physical) and self.dimensions == other.dimensions:
             return self.value >= other.value
@@ -601,7 +617,9 @@ class Physical(object):
             )
 
     def __lt__(self, other):
-        if isinstance(other, NUMBER):
+        if _is_array(other):
+            return NotImplemented
+        if isinstance(other, Real):
             return self.value < other
         elif isinstance(other, Physical) and self.dimensions == other.dimensions:
             return self.value < other.value
@@ -611,7 +629,9 @@ class Physical(object):
             )
 
     def __le__(self, other):
-        if isinstance(other, NUMBER):
+        if _is_array(other):
+            return NotImplemented
+        if isinstance(other, Real):
             return self.value <= other
         elif isinstance(other, Physical) and self.dimensions == other.dimensions:
             return self.value <= other.value
@@ -621,6 +641,8 @@ class Physical(object):
             )
 
     def __add__(self, other):
+        if _is_array(other):
+            return NotImplemented
         if other != other:  # Test for nans
             return other
         if isinstance(other, Physical):
@@ -669,6 +691,8 @@ class Physical(object):
         )
 
     def __sub__(self, other):
+        if _is_array(other):
+            return NotImplemented
         if other != other:  # Test for nans
             return other
         if isinstance(other, Physical):
@@ -705,6 +729,8 @@ class Physical(object):
                 )
 
     def __rsub__(self, other):
+        if _is_array(other):
+            return NotImplemented
         if isinstance(other, Physical):
             return self.__sub__(other)
         else:
@@ -730,9 +756,11 @@ class Physical(object):
         )
 
     def __mul__(self, other):
+        if _is_array(other):
+            return NotImplemented
         if other != other:  # Test for nans
             return other
-        elif isinstance(other, NUMBER):
+        elif isinstance(other, Real):
             return Physical(
                 self.value * other,
                 self.dimensions,
@@ -785,9 +813,11 @@ class Physical(object):
         return self.__mul__(other)
 
     def __truediv__(self, other):
+        if _is_array(other):
+            return NotImplemented
         if other != other:  # Test for nans
             return other
-        elif isinstance(other, NUMBER):
+        elif isinstance(other, Real):
             return Physical(
                 self.value / other,
                 self.dimensions,
@@ -828,9 +858,11 @@ class Physical(object):
                 )
 
     def __rtruediv__(self, other):
+        if _is_array(other):
+            return NotImplemented
         if other != other:  # Test for nans
             return other
-        if isinstance(other, NUMBER):
+        if isinstance(other, Real):
             new_value = other / self.value
             new_dimensions = vec.multiply(self.dimensions, -1)
             new_factor = self.factor**-1  # added new_factor
@@ -861,9 +893,13 @@ class Physical(object):
         )
 
     def __pow__(self, other):
+        if _is_array(other):
+            return NotImplemented
         if other != other:  # Test for nans
             return other
-        if isinstance(other, NUMBER):
+        if isinstance(other, Real):
+            if isinstance(other, Integral):
+                other = int(other)
             new_value = self.value**other
             new_dimensions = vec.multiply(self.dimensions, other)
             new_factor = phf.fraction_pow(self.factor, other)
