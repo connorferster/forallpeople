@@ -537,8 +537,6 @@ def _auto_prefix_value(
         return value * kg_factor
     if prefix in _additional_prefixes:
         return value / ((_additional_prefixes[prefix] / kg_factor) ** power)
-    if 0.0 < value < 1.0:
-        return value / ((_prefixes[prefix] / kg_factor) ** abs(power))
     return value / ((_prefixes[prefix] / kg_factor) ** power)
 
 
