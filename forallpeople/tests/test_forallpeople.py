@@ -410,6 +410,23 @@ def test__auto_prefix_value():
     assert func(1.5e-5, 2, "m") == pytest.approx(15)
 
 
+@pytest.mark.parametrize(
+    "quantity, unit, factor",
+    [
+        (1 / (2500 * m), "km⁻¹", 1000),
+        (1 / (2.5e6 * m**2), "km⁻²", 10**6),
+        ((0.4 / m).prefix("m"), "mm⁻¹", Fraction(1, 1000)),
+        (1 / (2500 * kg), "Mg⁻¹", 1000),
+    ],
+)
+def test_reciprocal_prefix_scaling(quantity, unit, factor):
+    display = quantity.display()
+    assert display.unit == unit
+    assert display.factor == factor
+    assert float(quantity) == pytest.approx(quantity.value * float(factor))
+    assert float(-quantity) == pytest.approx(-float(quantity))
+
+
 def test___eq__():
     assert m == m
     assert m == 1
